@@ -38,6 +38,14 @@ class VAE(nn.Module):
 
         return u, mean, std
 
+    def encode(self, state, action):
+        z = F.relu(self.e1(torch.cat([state, action], 1)))
+        z = F.relu(self.e2(z))
+        mean = self.mean(z)
+        log_std = self.log_std(z).clamp(-4, 15)
+        std = torch.exp(log_std)
+        return mean, std
+
     def decode(self, state, z=None):
         # When sampling from the VAE, the latent vector is clipped to [-0.5, 0.5]
         if z is None:
@@ -51,7 +59,7 @@ class VAE(nn.Module):
 class A2PR(object):
     def __init__(self, state_dim, action_dim, max_action, device, discount=0.99, tau=0.005, policy_noise=0.2,
                 noise_clip=0.5, policy_freq=2, actor_lr=3e-4, critic_lr=3e-4, alpha=2.5, mask=1.0, vae_weight=1.0,
-                ablation="none"):
+                ablation="none", vae_sampling="original", vae_samples=5, vae_select="q"):
         self.device = device
         self.actor = A2PR_Actor(state_dim, action_dim, max_action).to(self.device).to(self.device)
         self.actor_target = copy.deepcopy(self.actor)
@@ -79,6 +87,9 @@ class A2PR(object):
         self.mask = mask
         self.vae_weight = vae_weight
         self.ablation = ablation
+        self.vae_sampling = vae_sampling
+        self.vae_samples = vae_samples
+        self.vae_select = vae_select
 
         self.models = {
             "actor": self.actor,
@@ -96,11 +107,52 @@ class A2PR(object):
         print("state_dim:", state_dim, "action_dim:", action_dim)
         if ablation != "none":
             print("ablation:", ablation)
+        if vae_sampling != "original":
+            print("vae_sampling:", vae_sampling, "samples:", vae_samples, "select:", vae_select)
 
     @torch.no_grad()
     def select_action(self, state):
         state = torch.FloatTensor(state.reshape(1, -1)).to(self.device)
         return self.actor(state).cpu().data.numpy().flatten()
+
+    def get_vae_action(self, state, action):
+        """Generate the VAE action used as the augmented behavior-policy action.
+
+        Only the candidate-action sampling is changed here; the VAE training
+        loss in ``train`` keeps its original stochastic objective.
+        """
+        mode = getattr(self, "vae_sampling", "original")
+
+        if mode == "original":
+            recon, _, _ = self.vae(state, action)
+            return recon
+
+        mean, std = self.vae.encode(state, action)
+        if mode == "det_mean":
+            return self.vae.decode(state, mean)
+        if mode == "det_zero":
+            return self.vae.decode(state, torch.zeros_like(mean))
+        if mode == "best_of_k":
+            k = int(getattr(self, "vae_samples", 5))
+            batch_size = state.shape[0]
+            eps = torch.randn(
+                batch_size, k, self.vae.latent_dim,
+                device=state.device, dtype=state.dtype,
+            )
+            z = mean.unsqueeze(1) + std.unsqueeze(1) * eps
+            state_rep = state.unsqueeze(1).expand(batch_size, k, -1).reshape(batch_size * k, -1)
+            candidates = self.vae.decode(state_rep, z.reshape(batch_size * k, -1))
+            with torch.no_grad():
+                q_values = self.critic.Q1(state_rep, candidates).reshape(batch_size, k)
+                if getattr(self, "vae_select", "q") == "advantage":
+                    scores = q_values - self.value(state).reshape(batch_size, 1)
+                else:
+                    scores = q_values
+            best_idx = scores.argmax(dim=1)
+            candidates = candidates.reshape(batch_size, k, -1)
+            return candidates[torch.arange(batch_size, device=state.device), best_idx]
+
+        raise ValueError("Unknown vae_sampling mode: {}".format(mode))
 
     def train(self, replay_buffer, batch_size=256):
 
@@ -193,7 +245,7 @@ class A2PR(object):
                 Q_new = self.critic.Q1(state, action)
                 Q_pi = Q_new
             else:
-                recon_pi, mean, std = self.vae(state, pi)
+                recon_pi = self.get_vae_action(state, pi)
                 Q_new = self.critic.Q1(state, action)
                 Q_pi = self.critic.Q1(state, recon_pi)
             advantage_action = Q_new - value

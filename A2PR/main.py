@@ -31,6 +31,11 @@ if __name__ == "__main__":
     os.makedirs(env_save_dir, exist_ok=True)
 
     ablation_tag = "" if args.ablation == "none" else "-ablation-" + args.ablation
+    sampling_tag = ""
+    if args.vae_sampling != "original":
+        sampling_tag = "-vae_sampling-" + args.vae_sampling
+        if args.vae_sampling == "best_of_k":
+            sampling_tag += "-K" + str(args.vae_samples) + "-select-" + args.vae_select
     result_dir = os.path.join(
         env_save_dir,
         time.strftime("%m-%d-%H:%M:%S")
@@ -46,7 +51,8 @@ if __name__ == "__main__":
         + str(args.mask)
         + "-discount"
         + str(args.discount)
-        + ablation_tag,
+        + ablation_tag
+        + sampling_tag,
     )
 
     writer = get_writer(result_dir)

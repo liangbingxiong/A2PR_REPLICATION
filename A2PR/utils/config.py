@@ -22,6 +22,25 @@ def get_config(algorithm="A2PR"):
         "--vae_weight", default=1.0, type=float
     )
     parser.add_argument(
+        "--vae_sampling",
+        default="original",
+        choices=["original", "det_mean", "det_zero", "best_of_k"],
+        help="VAE candidate-action sampling: original, det_mean, det_zero, best_of_k",
+    )
+    parser.add_argument(
+        "--vae_samples",
+        default=5,
+        type=int,
+        choices=[5, 10, 20],
+        help="Number of VAE samples for best_of_k",
+    )
+    parser.add_argument(
+        "--vae_select",
+        default="q",
+        choices=["q", "advantage"],
+        help="Best-of-K selection criterion: q or advantage",
+    )
+    parser.add_argument(
         "--eval_freq", default=5000, type=int
     )  # How often (time steps) we evaluate
     parser.add_argument(
@@ -117,6 +136,9 @@ def get_config(algorithm="A2PR"):
         "mask": args.mask,
         "vae_weight": args.vae_weight,
         "ablation": args.ablation,
+        "vae_sampling": args.vae_sampling,
+        "vae_samples": args.vae_samples,
+        "vae_select": args.vae_select,
     }
 
     return args, env, kwargs

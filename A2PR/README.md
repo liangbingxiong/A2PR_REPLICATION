@@ -319,8 +319,10 @@ result/halfcheetah-medium-v2/<timestamp>_A2PR_halfcheetah-medium-v2-seed0-vae_we
 
 Best-of-K 相关参数：
 
-- `--vae_samples 5|10|20`，默认 `5`
+- `--vae_samples 5|10|20`，默认 `10`
 - `--vae_select q|advantage`，默认 `q`
+
+本次实验为了节省时间固定使用 `K=10`；参数 `5` 和 `20` 仍保留，但脚本不运行。`original`、`det_mean`、`det_zero` 不使用 `--vae_samples`。
 
 对于固定状态 `s`，有 `A(s,a)=Q(s,a)-V(s)`，而 `V(s)` 与候选动作无关。因此在同一个状态下，按 Q 选和按优势选得到的 argmax 相同；两者都支持，默认使用 `q`。
 
@@ -377,14 +379,14 @@ python main.py \
   --mask 1.0 \
   --discount 0.99 \
   --vae_sampling best_of_k \
-  --vae_samples 5 \
+  --vae_samples 10 \
   --vae_select q \
   --device cuda:0
 ```
 
-需要 K=10 或 K=20 时，修改 `--vae_samples` 即可。
+当前实验只跑 `K=10`；如需更换 K，可显式修改 `--vae_samples`。
 
-### 3. 运行完整 6 条件 × 5 seeds
+### 3. 运行完整 4 条件 × 5 seeds
 
 ```bash
 bash run_vae_sampling_halfcheetah.sh serial
@@ -401,9 +403,7 @@ bash run_vae_sampling_halfcheetah.sh parallel
 - `original`
 - `det_mean`
 - `det_zero`
-- `best_of_k` K=5, select Q
 - `best_of_k` K=10, select Q
-- `best_of_k` K=20, select Q
 
 每个条件使用 seeds `0–4`。日志保存在：
 
@@ -422,7 +422,7 @@ python main.py \
   --mask 1.0 \
   --discount 0.99 \
   --vae_sampling best_of_k \
-  --vae_samples 5 \
+  --vae_samples 10 \
   --vae_select advantage \
   --device cuda:0
 ```
@@ -434,9 +434,7 @@ python main.py \
 ```text
 -vae_sampling-det_mean
 -vae_sampling-det_zero
--vae_sampling-best_of_k-K5-select-q
 -vae_sampling-best_of_k-K10-select-q
--vae_sampling-best_of_k-K20-select-q
 ```
 
 ## 结果保存与查看
@@ -482,7 +480,7 @@ tensorboard --logdir=result/halfcheetah-medium-v2
 - [utils/config.py](utils/config.py)：增加 `--ablation`、`--vae_sampling`、`--vae_samples`、`--vae_select`，并传入 `A2PR` 构造函数。
 - [main.py](main.py)：将新参数用于结果目录标签；默认 `none/original` 时不改变原目录命名。
 - [run_ablation_halfcheetah.sh](run_ablation_halfcheetah.sh)：5.5 摘要的 4 条件 × 5 seeds 脚本。
-- [run_vae_sampling_halfcheetah.sh](run_vae_sampling_halfcheetah.sh)：新增 VAE 采样实验的 6 条件 × 5 seeds 脚本。
+- [run_vae_sampling_halfcheetah.sh](run_vae_sampling_halfcheetah.sh)：新增 VAE 采样实验的 4 条件 × 5 seeds 脚本（Best-of-K 固定 K=10）。
 
 ## 常见问题与注意事项
 

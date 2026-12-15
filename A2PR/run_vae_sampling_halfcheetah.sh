@@ -51,13 +51,12 @@ run_one() {
   fi
 }
 
-run_one original original 5 q
-run_one det_mean det_mean 5 q
-run_one det_zero det_zero 5 q
-run_one best_of_k_K5_q best_of_k 5 q
+# K is fixed to 10 to save compute.
+run_one original original 10 q
+run_one det_mean det_mean 10 q
+run_one det_zero det_zero 10 q
 run_one best_of_k_K10_q best_of_k 10 q
-run_one best_of_k_K20_q best_of_k 20 q
 # Optional: for a fixed state A(s,a)=Q(s,a)-V(s) has the same argmax as Q(s,a).
-# run_one best_of_k_K5_advantage best_of_k 5 advantage
+# run_one best_of_k_K10_advantage best_of_k 10 advantage
 
 echo "ALL DONE"

@@ -29,10 +29,10 @@ def get_config(algorithm="A2PR"):
     )
     parser.add_argument(
         "--vae_samples",
-        default=5,
+        default=10,
         type=int,
         choices=[5, 10, 20],
-        help="Number of VAE samples for best_of_k",
+        help="Number of VAE samples for best_of_k (default: 10)",
     )
     parser.add_argument(
         "--vae_select",

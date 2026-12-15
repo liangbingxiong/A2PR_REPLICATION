@@ -59,7 +59,7 @@ class VAE(nn.Module):
 class A2PR(object):
     def __init__(self, state_dim, action_dim, max_action, device, discount=0.99, tau=0.005, policy_noise=0.2,
                 noise_clip=0.5, policy_freq=2, actor_lr=3e-4, critic_lr=3e-4, alpha=2.5, mask=1.0, vae_weight=1.0,
-                ablation="none", vae_sampling="original", vae_samples=5, vae_select="q"):
+                ablation="none", vae_sampling="original", vae_samples=10, vae_select="q"):
         self.device = device
         self.actor = A2PR_Actor(state_dim, action_dim, max_action).to(self.device).to(self.device)
         self.actor_target = copy.deepcopy(self.actor)
@@ -133,7 +133,7 @@ class A2PR(object):
         if mode == "det_zero":
             return self.vae.decode(state, torch.zeros_like(mean))
         if mode == "best_of_k":
-            k = int(getattr(self, "vae_samples", 5))
+            k = int(getattr(self, "vae_samples", 10))
             batch_size = state.shape[0]
             eps = torch.randn(
                 batch_size, k, self.vae.latent_dim,

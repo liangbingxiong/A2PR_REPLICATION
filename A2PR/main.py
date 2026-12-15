@@ -30,6 +30,7 @@ if __name__ == "__main__":
     env_save_dir = os.path.join(out, args.env_id)
     os.makedirs(env_save_dir, exist_ok=True)
 
+    ablation_tag = "" if args.ablation == "none" else "-ablation-" + args.ablation
     result_dir = os.path.join(
         env_save_dir,
         time.strftime("%m-%d-%H:%M:%S")
@@ -44,7 +45,8 @@ if __name__ == "__main__":
         + "-mask"
         + str(args.mask)
         + "-discount"
-        + str(args.discount),
+        + str(args.discount)
+        + ablation_tag,
     )
 
     writer = get_writer(result_dir)

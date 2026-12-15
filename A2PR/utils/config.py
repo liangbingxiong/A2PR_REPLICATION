@@ -78,6 +78,12 @@ def get_config(algorithm="A2PR"):
     # parser.add_argument("--noise",default=0.2, type=float)
 
     parser.add_argument("--alpha", default=2.5, type=float)
+    parser.add_argument(
+        "--ablation",
+        default="none",
+        choices=["none", "wo_epbl", "base_vae", "wo_aapc"],
+        help="Ablation variant: none, wo_epbl, base_vae, wo_aapc",
+    )
     parser.add_argument("--gamma",default=0.5, type=float)
 
     parser.add_argument("--eta", default=0.5, type=float)
@@ -110,6 +116,7 @@ def get_config(algorithm="A2PR"):
         "alpha": args.alpha,
         "mask": args.mask,
         "vae_weight": args.vae_weight,
+        "ablation": args.ablation,
     }
 
     return args, env, kwargs

@@ -76,6 +76,26 @@ python main.py --env_id hopper-medium-v2 --seed 0 --alpha 2.5 --vae_weight 1.0 -
 python main.py --env_id walker2d-medium-v2 --seed 0 --alpha 2.5 --vae_weight 1.5 --device cuda:0 --mask 1.0 --discount 0.99
 ```
 
+## Section 5.5 Ablation on halfcheetah-medium-v2
+
+The `--ablation` option keeps the original full A2PR behaviour at its default `none`.
+
+```bash
+# full A2PR (same behavior as before)
+python main.py --env_id halfcheetah-medium-v2 --seed 0 --alpha 40.0 --vae_weight 1.0 --mask 1.0 --discount 0.99 --device cuda:0
+
+# variants
+python main.py --env_id halfcheetah-medium-v2 --seed 0 --alpha 40.0 --vae_weight 1.0 --mask 1.0 --discount 0.99 --ablation wo_epbl --device cuda:0
+python main.py --env_id halfcheetah-medium-v2 --seed 0 --alpha 40.0 --vae_weight 1.0 --mask 1.0 --discount 0.99 --ablation base_vae --device cuda:0
+python main.py --env_id halfcheetah-medium-v2 --seed 0 --alpha 40.0 --vae_weight 1.0 --mask 1.0 --discount 0.99 --ablation wo_aapc --device cuda:0
+```
+
+Run all four variants (full + three ablations) over seeds 0--4:
+
+```bash
+bash run_ablation_halfcheetah.sh serial
+```
+
 ### See result
 
 ```bash
